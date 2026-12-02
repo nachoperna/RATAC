@@ -33,18 +33,64 @@ templ Page(content templ.Component, list_pacientes_page, sesion_activa bool, rol
                         @content
                   </section>
             }
-            <!-- FOOTER -->
-            <footer>
-                  <div class="footer-left">
-                        <span class="footer-faculty">Facultad de Ciencias Veterinarias · UNICEN</span>
-                  <div class="footer-sep"></div>
-                        <span class="footer-copy">RATAC © 2025</span>
-                  </div>
-                  <span class="footer-copy" style="font-style: italic; font-family: 'Source Serif 4', serif; font-size: 12px;">
-                        Registro Argentino de Tumores en Animales de Compañía
-                  </span>
-            </footer>
+            <!-- =========================================
+                  FOOTER INSTITUCIONAL RATAC
+            ========================================= -->
+            <footer class="site-footer">
+                  <div class="footer-container">
+                        <div class="footer-top">
+                              <!-- Columna Izquierda: Logo RATAC + Nombre completo -->
+                              <div class="footer-brand">
+                                    <a href="/" class="footer-logo-slot" aria-label="Inicio RATAC">
+                                          <img src="/static/img/RATAC LOGO HORIZONTAL MONOCROMOMO BLANCO.svg" alt="RATAC" class="footer-logo-img" >
+                                    </a>
 
+                                    <p class="footer-fullname">
+                                          Registro Argentino de Tumores en Animales de Compañía
+                                    </p>
+                              </div>
+
+                              <!-- Columna Derecha: Instituciones participantes (una debajo de otra) -->
+                              <div class="footer-institutions">
+                                    <span class="institutions-label">Instituciones participantes</span>
+                                    
+                                    <div class="institution-logos-col">
+                                          <!-- 1. Logo UNICEN -->
+                                          <a href="https://www.unicen.edu.ar/">
+                                                <div class="inst-logo-item">
+                                                      <img src="/static/img/logo_unicen_blanco_transparente.png" alt="UNICEN - Universidad Nacional del Centro de la Provincia de Buenos Aires" class="inst-logo-img" >
+                                                </div>
+                                          </a>
+
+                                          <!-- 2. Logo Facultad de Ciencias Veterinarias -->
+                                          <a href="https://www.vet.unicen.edu.ar/index.php/es/">
+                                                <div class="inst-logo-item">
+                                                      <img src="/static/img/logo_veterinarias_blanco_transparente.png" alt="Facultad de Ciencias Veterinarias - UNCPBA" class="inst-logo-img" >
+                                                </div>
+                                          </a>
+
+                                          <!-- 3. Logo Facultad de Ciencias Exactas -->
+                                          <a href="https://exa.unicen.edu.ar/">
+                                                <div class="inst-logo-item">
+                                                      <img src="/static/img/logo_exactas_blanco_transparente.png" alt="Facultad de Ciencias Exactas - UNICEN" class="inst-logo-img" >
+                                                </div>
+                                          </a>
+                                    </div>
+                              </div>
+                        </div>
+
+                        <!-- Barra Inferior -->
+                        <div class="footer-bottom">
+                              <p class="footer-copyright">
+                                    &copy; <strong>RATAC 2026</strong> · Todos los derechos reservados
+                              </p>
+                              <span class="footer-location">
+                                    Tandil · Buenos Aires · Argentina
+                              </span>
+                        </div>
+
+                  </div>
+            </footer>
       </body>
       </html>
 }
