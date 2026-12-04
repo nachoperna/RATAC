@@ -38,7 +38,7 @@ up-prodApp:
 	docker compose --profile production --profile observability up -d \
 	app-prod db beyla prometheus grafana tempo node-exporter
 
-build-prodApp:
+build-prodApp: schema-sync-all
 	docker compose --profile production --profile observability up -d --build \
 	app-prod db beyla prometheus grafana tempo node-exporter
 
@@ -59,6 +59,7 @@ ddocker:
 # Aplica cambios de schema.sql directamente a la DB activa
 schema-apply: udocker wait
 	docker compose exec -T db psql -U admin -d postgres -c "DROP DATABASE IF EXISTS dev WITH (FORCE)" -c "CREATE DATABASE dev"
+		docker compose exec -T db psql -U admin -d RATAC_DB -v ON_ERROR_STOP=1 < DB/migrations/foreign_keys_not_valid.sql
 	$(ATLAS_DOCKER) schema apply \
 		-u "$(DB_URL)" \
 		--env local \
