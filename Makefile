@@ -16,6 +16,10 @@ name ?= $(shell date +%Y%m%d%H%M%S)
 SQLC_DOCKER = docker run --rm -u $(shell id -u):$(shell id -g) -v "$(PWD):/src:z" -w /src sqlc/sqlc:1.28.0
 TEMPL_DOCKER = docker run --rm -u $(shell id -u):$(shell id -g) -v "$(PWD):/app:z" -w /app ghcr.io/a-h/templ:v0.3.1020
 
+# Corrige ownership de artefactos generados que hayan quedado como root
+fix-perms:
+	docker run --rm -v "$(PWD):/src:z" alpine sh -c 'chown -R "$(shell id -u):$(shell id -g)" /src/DB/sqlc /src/views 2>/dev/null || true'
+
 # Fuerza el build para aplicar cambios en el Dockerfile/requirements
 bdocker:
 	docker compose up -d --build
@@ -38,7 +42,7 @@ up-prodApp:
 	docker compose --profile production --profile observability up -d \
 	app-prod db beyla prometheus grafana tempo node-exporter
 
-build-prodApp: schema-sync-all
+build-prodApp: schema-apply
 	docker compose --profile production --profile observability up -d --build \
 	app-prod db beyla prometheus grafana tempo node-exporter
 
@@ -59,7 +63,7 @@ ddocker:
 # Aplica cambios de schema.sql directamente a la DB activa
 schema-apply: udocker wait
 	docker compose exec -T db psql -U admin -d postgres -c "DROP DATABASE IF EXISTS dev WITH (FORCE)" -c "CREATE DATABASE dev"
-		docker compose exec -T db psql -U admin -d RATAC_DB -v ON_ERROR_STOP=1 < DB/migrations/foreign_keys_not_valid.sql
+	docker compose exec -T db psql -U admin -d RATAC_DB -v ON_ERROR_STOP=1 < DB/migrations/foreign_keys_not_valid.sql
 	$(ATLAS_DOCKER) schema apply \
 		-u "$(DB_URL)" \
 		--env local \
@@ -121,7 +125,7 @@ run:
 wait:
 	@sleep 2
 
-dependencias:
+dependencias: fix-perms
 	$(SQLC_DOCKER) generate
 	$(TEMPL_DOCKER) generate
 
@@ -161,4 +165,4 @@ off: ddocker
 pipeline-cicd:
 	act push --rm
 
-.PHONY: run udocker dvdocker ddocker procesarjsons sql-directo logs server bdocker wait clean-images emptyJSONS dependencias test test-go test-python on off
+.PHONY: run udocker dvdocker ddocker procesarjsons sql-directo logs server bdocker wait clean-images emptyJSONs dependencias fix-perms test test-go test-python on off
