@@ -230,7 +230,7 @@ func (h *AdminHandler) ShowAdminPanel(w http.ResponseWriter, r *http.Request) {
 		if len(registros_historial) == 0 {
 			tabla_historial = views.SinRegistros(domain.SIN_HISTORIAL)
 		} else {
-			tabla_historial = views.TablaHistorial(registros_historial)
+			tabla_historial = views.TablaHistorialYPaginacion(registros_historial, 0)
 		}
 	}
 

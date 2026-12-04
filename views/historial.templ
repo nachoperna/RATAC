@@ -12,44 +12,41 @@ templ TablaHistorialYPaginacion(registros []domain.Historial, offset uint16){
 }
 
 templ TablaHistorial(registros []domain.Historial){
-      <div class="table-container">
-            <div class="table-scroll tabla-historial">
-                  <table>
-                        <thead>
+      <div class="table-scroll tabla-historial">
+            <table>
+                  <thead>
+                        <tr>
+                              <th class="col-recurso">Recurso</th>
+                              <th>Protocolo</th>
+                              <th>Operación</th>
+                              <th>Modificación</th>
+                              <th>Usuario</th>
+                        </tr>
+                  </thead>
+                  <tbody>
+                        for _, registro := range registros {
                               <tr>
-                                    <th class="col-recurso">Recurso</th>
-                                    <th>Protocolo</th>
-                                    <th>Operación</th>
-                                    <th>Modificación</th>
-                                    <th>Usuario</th>
+                                    <td class="cell-recurso">{registro.Recurso}</td>
+                                    if registro.Protocolo != nil {
+                                          <td class="cell-protocol">{*registro.Protocolo}</td>
+                                    } else {
+                                          <td class="cell-protocol">-</td>
+                                    }
+                              <td><span class={fmt.Sprintf("op-badge %s", operacionColor(registro.Operacion))}>{registro.Operacion}</span></td>
+                                    <td class="cell-timestamp">{registro.Modificacion.In(time.Local).Format("02/01 15:04")}</td>
+                                    if registro.Email_Lab != nil {
+                                          <td class="cell-user">
+                                                <div class="cell-user-scroll">{*registro.Email_Lab}</div>
+                                          </td>
+                                    } else {
+                                          <td class="cell-user">
+                                                <div class="cell-user-scroll">-</div>
+                                          </td>
+                                    }
                               </tr>
-                        </thead>
-                        <tbody>
-                              for _, registro := range registros {
-                                    <tr>
-                                          <td class="cell-recurso">{registro.Recurso}</td>
-                                          if registro.Protocolo != nil {
-                                                <td class="cell-protocol">{*registro.Protocolo}</td>
-                                          } else {
-                                                <td class="cell-protocol">-</td>
-                                          }
-                                    <td><span class={fmt.Sprintf("op-badge %s", operacionColor(registro.Operacion))}>{registro.Operacion}</span></td>
-                                          <td class="cell-timestamp">{registro.Modificacion.In(time.Local).Format("02/01 15:04")}</td>
-                                          if registro.Email_Lab != nil {
-                                                <td class="cell-user">
-                                                      <div class="cell-user-scroll">{*registro.Email_Lab}</div>
-                                                </td>
-                                          } else {
-                                                <td class="cell-user">
-                                                      <div class="cell-user-scroll">-</div>
-                                                </td>
-                                          }
-                                    </tr>
-                              }
-                        </tbody>
-                  </table>
-            </div>
-            @PaginacionHistorial(0)
+                        }
+                  </tbody>
+            </table>
       </div>
 }
 
