@@ -25,10 +25,12 @@ func enviarMailSolicitudAprobada (nombre, email, contraseña string) error {
 		Nombre string
 		Email string
 		Contraseña string
+		DNS string
 	}{
 		Nombre: nombre,
 		Email: email,
 		Contraseña: contraseña,
+		DNS: os.Getenv("DNS"),
 	})
 
 	m.SetBody("text/html", html.String())
@@ -81,12 +83,14 @@ func enviarMailSolicitud (nombre, email, ciudad_origen string, veterinarios, mat
 		Ciudad string
 		Veterinarios []string
 		Matriculas []string
+		DNS string
 	}{
 		Nombre: nombre,
 		Email: email,
 		Ciudad: ciudad_origen,
 		Veterinarios: veterinarios,
 		Matriculas: matriculas,
+		DNS: os.Getenv("DNS"),
 	})
 
 	m.SetBody("text/html", html.String())
