@@ -81,7 +81,7 @@ CREATE TABLE Historial (
       recurso varchar(50) NOT NULL,
       protocolo varchar(50),
       operacion varchar(50) NOT NULL,
-      fecha_modificacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      fecha_modificacion TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
       email_lab VARCHAR(255) NOT NULL
 );
 
