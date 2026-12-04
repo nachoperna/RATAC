@@ -1,7 +1,7 @@
 -- name: NuevaSesion :one
 INSERT INTO Sesiones (
       token, id_usuario, expiracion, fecha_creacion
-) VALUES ( $1, $2, NOW() + INTERVAL '2 minutes', default )
+) VALUES ( $1, $2, NOW() + ($3::int * INTERVAL '1 minute'), default )
 RETURNING *;
 
 -- name: DeleteSesionesViejas :exec

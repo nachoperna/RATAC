@@ -131,6 +131,32 @@
                         </div>
                   </div>
                   {{end}}
+                  
+                  {{if .EsAdmin}}
+                        <section class="audit-section">
+                              <div class="section-header-row">
+                                    <div class="historial-title-group">
+                                          <h2 class="section-title" style="margin: 0;">Historial de movimientos</h2>
+                                          <button 
+                                                type="button" 
+                                                class="btn-refresh-circle" 
+                                                title="Actualizar historial"
+                                                aria-label="Actualizar historial de movimientos"
+                                                hx-get="/admin/panel/historial"
+                                                hx-target=".audit-section tbody"
+                                                hx-swap="innerHTML"
+                                          >
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                                      <polyline points="23 4 23 10 17 10"></polyline>
+                                                      <polyline points="1 20 1 14 7 14"></polyline>
+                                                      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                                                </svg>
+                                          </button>
+                                    </div>
+                              </div>
+                              {{render .TablaHistorial}}
+                        </section>
+                  {{end}}
             </div>
       </main>
       <footer class="site-footer">

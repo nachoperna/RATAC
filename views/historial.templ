@@ -1,0 +1,93 @@
+package views
+
+import (
+	"RATAC/domain"
+      "fmt"
+      "time"
+)
+
+templ TablaHistorialYPaginacion(registros []domain.Historial, offset uint16){
+      @TablaHistorial(registros)
+      @PaginacionHistorial(offset)
+}
+
+templ TablaHistorial(registros []domain.Historial){
+      <div class="table-container">
+            <div class="table-scroll tabla-historial">
+                  <table>
+                        <thead>
+                              <tr>
+                                    <th class="col-recurso">Recurso</th>
+                                    <th>Protocolo</th>
+                                    <th>Operación</th>
+                                    <th>Modificación</th>
+                                    <th>Usuario</th>
+                              </tr>
+                        </thead>
+                        <tbody>
+                              for _, registro := range registros {
+                                    <tr>
+                                          <td class="cell-recurso">{registro.Recurso}</td>
+                                          if registro.Protocolo != nil {
+                                                <td class="cell-protocol">{*registro.Protocolo}</td>
+                                          } else {
+                                                <td class="cell-protocol">-</td>
+                                          }
+                                    <td><span class={fmt.Sprintf("op-badge %s", operacionColor(registro.Operacion))}>{registro.Operacion}</span></td>
+                                          <td class="cell-timestamp">{registro.Modificacion.In(time.Local).Format("02/01 15:04")}</td>
+                                          if registro.Email_Lab != nil {
+                                                <td class="cell-user">
+                                                      <div class="cell-user-scroll">{*registro.Email_Lab}</div>
+                                                </td>
+                                          } else {
+                                                <td class="cell-user">
+                                                      <div class="cell-user-scroll">-</div>
+                                                </td>
+                                          }
+                                    </tr>
+                              }
+                        </tbody>
+                  </table>
+            </div>
+            @PaginacionHistorial(0)
+      </div>
+}
+
+templ PaginacionHistorial(offset uint16){
+      <div class="pagination-controls" id="pagination-controls" hx-swap-oob="outerHTML">
+            <span class="page-info">Mostrando {offset}-{offset+domain.LIMIT_HISTORIAL}</span>
+            <div class="page-buttons">
+                  <button class="page-btn page-btn-text" disabled?={offset == 0}
+                        hx-get={fmt.Sprintf("/admin/panel/historial?prev=%d", offset)}
+                        hx-target=".tabla-historial"
+                        hx-swap="innerHTML"
+                        >Anterior
+                  </button>
+                  <button class="page-btn page-btn-text" 
+                        hx-get={fmt.Sprintf("/admin/panel/historial?next=%d", offset)}
+                        hx-target=".tabla-historial"
+                        hx-swap="innerHTML"
+                        >Siguiente
+                  </button>
+            </div>
+      </div>
+}
+
+func operacionColor(op string) string {
+      switch op {
+            case domain.OpInsercion:
+                  return "op-insercion"
+            case domain.OpEdicion:
+                  return "op-edicion"
+            case domain.OpBorrado:
+                  return "op-borrado"
+            case domain.OpAlta:
+                  return "op-alta"
+            case domain.OpBaja:
+                  return "op-baja"
+            case domain.OpRechazo:
+                  return "op-rechazo"
+            default:
+                  return ""
+      }
+}

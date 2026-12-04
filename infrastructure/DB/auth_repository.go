@@ -4,6 +4,7 @@ import (
 	sqlc "RATAC/DB/sqlc"
 	"context"
 	"database/sql"
+	"os"
 	"strconv"
 	"time"
 
@@ -78,9 +79,14 @@ func (r *AuthRepository) Validacion(ctx context.Context, token string) (bool, er
 
 func (r *AuthRepository) NuevaSesion(ctx context.Context, id uuid.UUID) (string, time.Time, error) {
 	token := uuid.New().String()
+	minutos_sesion, err := strconv.Atoi(os.Getenv("MINUTOS_SESION"))
+	if err != nil {
+		minutos_sesion = 10
+	}
 	sesion, err := r.queries.NuevaSesion(ctx, sqlc.NuevaSesionParams{
 		Token: token,
 		IDUsuario: id,
+		Column3: int32(minutos_sesion),
 	})
 	return token, sesion.Expiracion, err
 }

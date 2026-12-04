@@ -611,6 +611,156 @@ tr:hover td {
       transform: translateY(-1px);
 }
 
+/* =========================================
+      SECCIÓN HISTORIAL DE MOVIMIENTOS
+========================================= */
+.audit-section {
+      margin-top: 48px;
+      padding-top: 36px;
+      border-top: 1px dashed var(--border-light);
+      width: 100%;
+}
+.audit-section table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+}
+
+/* Contenedor flex para alinear el título y el botón */
+.historial-title-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+}
+
+/* Botón circular de recarga */
+.btn-refresh-circle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background-color: var(--bg, #f7f6fb);
+      color: var(--navy, #1a1a6e);
+      border: 1px solid var(--border, #ddd8ee);
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-refresh-circle:hover {
+      background-color: var(--lavender, #e8e4f5);
+      border-color: var(--lavender-mid, #c9bfea);
+      box-shadow: 0 2px 6px rgba(26, 26, 110, 0.08);
+}
+
+.btn-refresh-circle:active {
+      transform: scale(0.94);
+}
+
+/* Animación de giro al hacer clic o mientras HTMX hace la petición */
+@keyframes spinRefresh {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+}
+/* Estado activo mientras HTMX ejecuta el request */
+.btn-refresh-circle.htmx-request {
+      background-color: var(--lavender, #e8e4f5);
+      border-color: var(--lavender-mid, #c9bfea);
+      pointer-events: none; /* Evita clics duplicados mientras recarga */
+      opacity: 0.85;
+}
+.btn-refresh-circle.spinning svg,
+.btn-refresh-circle.htmx-request svg {
+      animation: spinRefresh 0.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.col-recurso {
+      min-width: 240px;
+      width: 30%;
+}
+
+.cell-recurso {
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.4;
+}
+
+.cell-protocol-empty {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+      opacity: 0.6;
+}
+
+.cell-timestamp {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--text-muted);
+      white-space: nowrap;
+}
+
+.cell-user {
+      font-size: 14px;
+      color: var(--text-main);
+}
+
+.cell-user-scroll {
+      max-width: 220px;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: thin;
+}
+
+/* Badges de Operación */
+.op-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+}
+
+.op-badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+}
+
+.op-insercion {
+      background-color: #e6f7ed;
+      color: #1b7a43;
+}
+.op-insercion::before { background-color: #1b7a43; }
+
+.op-edicion {
+      background-color: #fef08a;
+      color: #854d0e;
+}
+.op-edicion::before { background-color: #d97706; }
+
+.op-borrado, .op-rechazo, .op-baja {
+      background: #fddddd;
+      color: red;
+}
+.op-borrado::before, .op-rechazo::before, .op-baja::before { background-color: #d9534f; }
+
+.op-alta {
+      background-color: var(--lavender);
+      color: var(--navy);
+}
+.op-alta::before { background-color: var(--navy); }
+
 .modal-overlay {
       position: fixed; top: 0; left: 0; right: 0; bottom: 0;
       background: rgba(17, 17, 40, 0.5); backdrop-filter: blur(4px);

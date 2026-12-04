@@ -164,6 +164,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	})
 	w.Header().Set("HX-Redirect", "/admin/panel?login_reciente=true")
 	w.WriteHeader(http.StatusOK)
+	go application.RegistrarNuevaSesion(email)
 }
 
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {

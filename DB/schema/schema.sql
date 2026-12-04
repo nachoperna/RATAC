@@ -75,5 +75,15 @@ CREATE TABLE Sesiones (
       fecha_creacion TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Table: Historial
+CREATE TABLE Historial (
+      id serial NOT NULL PRIMARY KEY,
+      recurso varchar(50) NOT NULL,
+      protocolo varchar(50),
+      operacion varchar(50) NOT NULL,
+      fecha_modificacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      email_lab VARCHAR(255) NOT NULL
+);
+
 CREATE INDEX idx_pacientes_email_lab ON pacientes(email_lab);
 CREATE INDEX idx_sesiones_token ON Sesiones(token);

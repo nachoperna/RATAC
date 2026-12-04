@@ -51,10 +51,11 @@ func main() {
 
 	var pacienteRepo domain.PacienteRepository = dbrepo.NewPacienteRepository(queries, db)
 	pacienteServices := application.NewPacienteService(pacienteRepo)
-	pacienteHandler := ui.NewPacienteHandler(pacienteServices, pageHandler)
+	pacienteHandler := ui.NewPacienteHandler(pacienteServices, pageHandler, authService)
 
 	homeHandler := ui.NewHomeHandler(pacienteServices, desc_microServices, diagnosticoServices, authService)
 	adminHandler := ui.NewAdminHandler(adminService, pacienteServices, authService)
+	application.NewHistorialService(dbrepo.NewHistorialRepository(queries))
 
 	fs_static := http.FileServer(http.Dir("./infrastructure/UI/static"))
 	fs_imagenes := http.FileServer(http.Dir("./IMAGENES/"))
@@ -78,6 +79,7 @@ func main() {
 	http.HandleFunc("/diagnosticos/editar/{protocolo}/confirmar", authHandler.LoggerChecker(adminHandler.ConfirmarEdicion))
 	http.HandleFunc("/diagnosticos", authHandler.LoggerChecker(adminHandler.DiagnosticosByUser))
 	http.HandleFunc("/admin/panel", authHandler.LoggerChecker(adminHandler.ShowAdminPanel))
+	http.HandleFunc("/admin/panel/historial", authHandler.LoggerChecker(adminHandler.RecargaHistorial))
 	http.HandleFunc("/admin/solicitudes", authHandler.LoggerChecker(adminHandler.GetSolicitudes))
 	http.HandleFunc("/admin/solicitudes/aceptar", authHandler.LoggerChecker(adminHandler.SolicitudAprobada))
 	// http.HandleFunc("/admin/solicitudes/aceptar", authHandler.NoActionOk)

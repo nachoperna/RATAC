@@ -120,6 +120,24 @@ func (h *AdminHandler) AltaDiagnostico(w http.ResponseWriter, r *http.Request) {
 		errorAlUsuario(w, http.StatusBadRequest, MSJ_ERROR_GUARDAR, err, "AltaDiagnostico: campo cambios invalido")
 		return
 	}
+
+	token, err := r.Cookie(NOMBRE_TOKEN)
+	if err != nil {
+		errorAlUsuario(w, http.StatusUnauthorized, MSJ_ERROR_SESION, err, "AltaDiagnostico: sin cookie de sesion")
+		return
+	}
+	email, err := h.authService.GetEmail(r.Context(), token.Value)
+	if err != nil {
+		errorAlUsuario(w, http.StatusUnauthorized, MSJ_ERROR_SESION, err, "AltaDiagnostico: token invalido")
+		return
+	}
+	var info_diagnostico InformacionDiagnostico
+	err = json.Unmarshal([]byte(r.FormValue("campos")), &info_diagnostico)
+	if err != nil {
+		errorAlUsuario(w, http.StatusInternalServerError, MSJ_ERROR_GUARDAR, err, "AltaDiagnostico: JSON de campos invalido")
+		return
+	}
+
 	if !cambios { // significa que ya se encuentra en el servidor el json temporal y las imagenes temporales
 		// renombrar json quitando el "TEMP_" del nombre de archivo
 		err = h.adminService.RenombrarTemporal(nombre_base)
@@ -134,13 +152,6 @@ func (h *AdminHandler) AltaDiagnostico(w http.ResponseWriter, r *http.Request) {
 		}
 	} else { // Debemos reprocesar todos los valores de los campos (mas facil que hacer una especie de diff y editar ael json)
 		// BORRAMOS json temporal e imagenes no incluidas en el diagnostico final
-		var info_diagnostico InformacionDiagnostico
-		err = json.Unmarshal([]byte(r.FormValue("campos")), &info_diagnostico)
-		if err != nil {
-			errorAlUsuario(w, http.StatusInternalServerError, MSJ_ERROR_GUARDAR, err, "AltaDiagnostico: JSON de campos invalido")
-			return
-		}
-
 		huerfanas, err := h.adminService.GetImagenesHuerfanas(info_diagnostico.Imagenes, nombre_original)
 		if err != nil {
 			errorAlUsuario(w, http.StatusInternalServerError, MSJ_ERROR_GUARDAR, err, "AltaDiagnostico: obtener imagenes huerfanas")
@@ -152,16 +163,6 @@ func (h *AdminHandler) AltaDiagnostico(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		token, err := r.Cookie(NOMBRE_TOKEN)
-		if err != nil {
-			errorAlUsuario(w, http.StatusUnauthorized, MSJ_ERROR_SESION, err, "AltaDiagnostico: sin cookie de sesion")
-			return
-		}
-		email, err := h.authService.GetEmail(r.Context(), token.Value)
-		if err != nil {
-			errorAlUsuario(w, http.StatusUnauthorized, MSJ_ERROR_SESION, err, "AltaDiagnostico: token invalido")
-			return
-		}
 		paciente := mapearCamposAPaciente(info_diagnostico, email)
 		err = h.adminService.GenerarJson(nombre_base, paciente)
 		if err != nil {
@@ -181,7 +182,7 @@ func (h *AdminHandler) AltaDiagnostico(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.WriteHeader(http.StatusOK)
-	// Render con opcion de redireccion a la pagina completa del diagnostico
+	go application.RegistrarAltaDiagnostico(email, info_diagnostico.Categorias["f-protocolo"])
 }
 
 func (h *AdminHandler) ShowAdminPanel(w http.ResponseWriter, r *http.Request) {
@@ -217,13 +218,29 @@ func (h *AdminHandler) ShowAdminPanel(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
+
+	registros_historial, err := application.GetRegistros(r.Context(), es_admin, 0)
+	if err != nil {
+		// renderizar templ de error
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	var tabla_historial templ.Component
+	if es_admin {
+		if len(registros_historial) == 0 {
+			tabla_historial = views.SinRegistros(domain.SIN_HISTORIAL)
+		} else {
+			tabla_historial = views.TablaHistorial(registros_historial)
+		}
+	}
+
 	var lista_solicitudes templ.Component
 	if es_admin {
 		lista_solicitudes = views.Solicitudes(solicitudes)
 	}
 	var tabla_diagnosticos templ.Component 
 	if total == 0 {
-		tabla_diagnosticos = views.SinDiagnosticos()
+		tabla_diagnosticos = views.SinRegistros(domain.SIN_DIAGNOSTICO)
 	} else {
 		tabla_diagnosticos = views.TablaUltimosDiagnosticos(pacientes, 0, total, true)
 	}
@@ -246,6 +263,7 @@ func (h *AdminHandler) ShowAdminPanel(w http.ResponseWriter, r *http.Request) {
 		"Solicitudes": lista_solicitudes,
 		"EsAdmin": es_admin,
 		"Nombre": nombre_lab,
+		"TablaHistorial": tabla_historial,
 	}
 	tmp.Execute(w, datos)
 }
@@ -321,6 +339,7 @@ func (h *AdminHandler) SolicitudAprobada (w http.ResponseWriter, r *http.Request
 		return
 	}
 	w.WriteHeader(http.StatusOK)
+	go application.RegistrarNuevoLaboratorio(email)
 }
 
 func (h *AdminHandler) SolicitudRechazada (w http.ResponseWriter, r *http.Request) {
@@ -340,6 +359,7 @@ func (h *AdminHandler) SolicitudRechazada (w http.ResponseWriter, r *http.Reques
 		return
 	}
 	w.WriteHeader(http.StatusOK)
+	go application.RegistrarSolicitudRechazada(email)
 }
 
 func (h *AdminHandler) EditarDiagnostico(w http.ResponseWriter, r *http.Request)  {
@@ -443,9 +463,10 @@ func (h *AdminHandler) ConfirmarEdicion(w http.ResponseWriter, r *http.Request) 
 			errorAlUsuario(w, http.StatusBadRequest, mensajeInsercion(err), err, "EdicionDiagnostico: insertar en BD")
 			return
 		}
+
+		go application.RegistrarEdicionDiagnostico(email, protocolo)
 	}
 	w.WriteHeader(http.StatusOK)
-	// Render con opcion de redireccion a la pagina completa del diagnostico
 }
 
 func getValueOrEmpty(campo *string) string {
@@ -544,4 +565,34 @@ func (h *AdminHandler) EnviarSoporteForm (w http.ResponseWriter, r *http.Request
 		return
 	}
 	views.SoporteFormEnviado().Render(r.Context(), w)
+}
+
+func (h *AdminHandler) RecargaHistorial (w http.ResponseWriter, r *http.Request) {
+	token, err := r.Cookie(NOMBRE_TOKEN)
+	if err != nil {
+		// renderizar templ de error
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	es_admin, err := h.adminService.EsAdmin(r.Context(), "", token.Value)
+	if err != nil {
+		// renderizar templ de error
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	var offset uint16 = 0
+	if r.URL.Query().Has("next") {
+		aux, _ := strconv.Atoi(r.URL.Query().Get("next"))
+		offset = uint16(aux) + domain.LIMIT_HISTORIAL
+	} else if r.URL.Query().Has("prev"){
+		aux, _ := strconv.Atoi(r.URL.Query().Get("prev"))
+		offset = uint16(aux) - domain.LIMIT_HISTORIAL
+	} 	
+	registros_historial, err := application.GetRegistros(r.Context(), es_admin, offset)
+	if err != nil {
+		// renderizar templ de error
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	views.TablaHistorialYPaginacion(registros_historial, offset).Render(r.Context(), w)
 }

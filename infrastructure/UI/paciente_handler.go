@@ -13,12 +13,14 @@ import (
 type PacienteHandler struct {
 	pacienteService *application.PacienteService
 	pageHandler *PageHandler
+	authService *application.AuthService
 }
 
-func NewPacienteHandler(pacienteService *application.PacienteService, pageHandler *PageHandler) *PacienteHandler {
+func NewPacienteHandler(pacienteService *application.PacienteService, pageHandler *PageHandler, authService *application.AuthService) *PacienteHandler {
 	return &PacienteHandler{
 		pacienteService: pacienteService,
 		pageHandler: pageHandler,
+		authService: authService,
 	}
 }
 
@@ -162,6 +164,13 @@ func (h *PacienteHandler) BorrarPaciente(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	w.WriteHeader(http.StatusOK)
+	token, err := r.Cookie(NOMBRE_TOKEN)
+	if err == nil {
+		email, err := h.authService.GetEmail(r.Context(), token.Value)
+		if err == nil {
+			go application.RegistrarBajaDiagnostico(email, protocolo)
+		}
+	}
 }
 
 func getOffset(offset string) (int16, error) {
