@@ -64,7 +64,7 @@ templ ResultadosRestantes(cant_actual int8, offset int16, total int32){
       }
 }
 
-templ SinDiagnosticos(){
+templ SinRegistros(mensaje string){
       <div id="no-requests-notice" class="no-data-notice">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"></circle>
@@ -72,7 +72,7 @@ templ SinDiagnosticos(){
                   <line x1="12" y1="16" x2="12.01" y2="16"></line>
             </svg>
             <div>
-                  <p>No hay diagnósticos cargados por el momento</p>
+                  <p>{mensaje}</p>
             </div>
       </div>
 }
