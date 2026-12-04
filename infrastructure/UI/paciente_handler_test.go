@@ -17,7 +17,7 @@ import (
 func TestListPacientes_ejecucionExitosa_renderizaTemplate(t *testing.T) {
 	mockRepo := new(mocks.MockPacienteRepository)
 	service := application.NewPacienteService(mockRepo)
-	handler := ui.NewPacienteHandler(service, ui.NewPageHandler(nil))
+	handler := ui.NewPacienteHandler(service, ui.NewPageHandler(nil), nil)
 
 	mockRepo.On("ListPacientes", mock.Anything, int16(0)).Return([]domain.Paciente{}, int32(0), nil)
 
@@ -34,7 +34,7 @@ func TestListPacientes_ejecucionExitosa_renderizaTemplate(t *testing.T) {
 func TestListPacientesBy_conParametro_llamaAlServicio(t *testing.T) {
 	mockRepo := new(mocks.MockPacienteRepository)
 	service := application.NewPacienteService(mockRepo)
-	handler := ui.NewPacienteHandler(service, ui.NewPageHandler(nil))
+	handler := ui.NewPacienteHandler(service, ui.NewPageHandler(nil), nil)
 
 	esperado := []domain.Paciente{{NombrePaciente: "Fido"}}
 	mockRepo.On("GetPacienteByNombre", mock.Anything, "Fido", int16(0)).Return(esperado, int32(1), nil)
@@ -53,7 +53,7 @@ func TestListPacientesBy_conParametro_llamaAlServicio(t *testing.T) {
 func TestListPacientesByFiltro_jsonValido_llamaAlServicio(t *testing.T) {
 	mockRepo := new(mocks.MockPacienteRepository)
 	service := application.NewPacienteService(mockRepo)
-	handler := ui.NewPacienteHandler(service, ui.NewPageHandler(nil))
+	handler := ui.NewPacienteHandler(service, ui.NewPageHandler(nil), nil)
 
 	esperado := []domain.Paciente{{Protocolo: "FEL-002"}}
 	mockRepo.On("GetPacienteByFiltro", mock.Anything, mock.AnythingOfType("[]domain.Filtro"), int16(0)).Return(esperado, int32(1), nil)
@@ -74,7 +74,7 @@ func TestListPacientesByFiltro_jsonValido_llamaAlServicio(t *testing.T) {
 func TestListPacientesByFiltro_jsonInvalido_retornaBadRequest(t *testing.T) {
 	mockRepo := new(mocks.MockPacienteRepository)
 	service := application.NewPacienteService(mockRepo)
-	handler := ui.NewPacienteHandler(service, nil)
+	handler := ui.NewPacienteHandler(service, nil, nil)
 
 	jsonBody := []byte(`{"filtros": bad_json}`) // JSON roto
 	req := httptest.NewRequest(http.MethodPost, "/pacientes/", bytes.NewBuffer(jsonBody))
@@ -89,7 +89,7 @@ func TestListPacientesByFiltro_jsonInvalido_retornaBadRequest(t *testing.T) {
 func TestAPIPacientes_ejecucionExitosa_retornaJSON(t *testing.T) {
 	mockRepo := new(mocks.MockPacienteRepository)
 	service := application.NewPacienteService(mockRepo)
-	handler := ui.NewPacienteHandler(service, nil)
+	handler := ui.NewPacienteHandler(service, nil, nil)
 
 	// Le pasamos solo 2 pacientes para probar que el límite seguro (limite = 5) funciona bien
 	esperado := []domain.Paciente{
@@ -116,7 +116,7 @@ func TestAPIPacientes_ejecucionExitosa_retornaJSON(t *testing.T) {
 func TestShowFullPaciente_protocoloValido_renderizaTemplate(t *testing.T) {
 	mockRepo := new(mocks.MockPacienteRepository)
 	service := application.NewPacienteService(mockRepo)
-	handler := ui.NewPacienteHandler(service, ui.NewPageHandler(nil))
+	handler := ui.NewPacienteHandler(service, ui.NewPageHandler(nil), nil)
 
 	protocolo := "CAN-010"
 	esperado := &domain.Paciente{Protocolo: protocolo}
