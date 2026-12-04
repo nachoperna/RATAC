@@ -13,8 +13,8 @@ templ InformacionExtraida(pacientes []domain.Paciente) {
             if paciente.Familia != nil{
                   <input hx-swap-oob="true" type="text" class="form-control" id="f-familia" value={*paciente.Familia}>
             }
-                  <input hx-swap-oob="true" type="text" class="form-control" id="f-especie" value={*paciente.Especie}>
             if paciente.Especie != nil{
+                  <input hx-swap-oob="true" type="text" class="form-control" id="f-especie" value={*paciente.Especie}>
             }
             if paciente.Raza != nil{
                   <input hx-swap-oob="true" type="text" class="form-control" id="f-raza" value={*paciente.Raza}>
