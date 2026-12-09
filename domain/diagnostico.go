@@ -6,6 +6,7 @@ type Diagnostico struct {
 	Descripcion *string   `json:"Descripcion"`
 	Imagenes    []string  `json:"Imagenes"`
 	Grado    	*uint8    `json:"Grado"`
+	Patologias    []string  `json:"Patologias"`
 }
 
 type DiagnosticoRepository interface {

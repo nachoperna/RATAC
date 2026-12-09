@@ -2,12 +2,14 @@ package application
 
 import (
 	"RATAC/domain"
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"mime/multipart"
 	"net/http"
 	"os"
@@ -45,28 +47,28 @@ func NewAdminService(adminRepo domain.AdminRepository) *AdminService {
 	}
 }
 
-func (s *AdminService) ConvertirDocumento(archivo multipart.File, nombre, email string, ctx context.Context) (*domain.Paciente, error) {
+func (s *AdminService) ConvertirDocumento(archivo multipart.File, nombre, email string, ctx context.Context) (*domain.Paciente, []string, []string, []string, error) {
 	buffer := make([]byte, 512) // necesitamos generar un pequeño buffer en memoria RAM de 512 BYTES para leer los primeros bytes del archivo
 	_, err := archivo.Read(buffer)
 	if err != nil {
-		return nil, ErrDocumentoIlegible
+		return nil, nil, nil, nil, ErrDocumentoIlegible
 	}
 	archivo.Seek(0, 0)
 	tipo := http.DetectContentType(buffer) // detectamos el tipo del archivo segun su contenido
 	if !tipos_validos[tipo] {
-		return nil, ErrTipoArchivoInvalido
+		return nil, nil, nil, nil, ErrTipoArchivoInvalido
 	}
 
 	os.MkdirAll("./ArchivosTemporales", os.ModePerm)
 	tmpFile, err := os.CreateTemp("./ArchivosTemporales/", fmt.Sprintf("TEMP_%s", nombre))
 	if err != nil {
-		return nil, errors.New("Error al crear archivo temporal")
+		return nil, nil, nil, nil, errors.New("Error al crear archivo temporal")
 	}
 	defer os.Remove(tmpFile.Name())
 
 	_, err = io.Copy(tmpFile, archivo)
 	if err != nil {
-		return nil, errors.New("Error al copiar contenido a archivo temporal")
+		return nil, nil, nil, nil, errors.New("Error al copiar contenido a archivo temporal")
 	}
 	tmpFile.Close()
 
@@ -79,19 +81,19 @@ func (s *AdminService) ConvertirDocumento(archivo multipart.File, nombre, email 
 
 	err = cmd.Run()
 	if err != nil { // significa que python termino su ejecucion con un codigo de salida distinto a 0
-		return nil, fmt.Errorf("%w: %s", ErrFormatoDesconocido, strings.TrimSpace(stderr.String()))
+		return nil, nil, nil, nil, fmt.Errorf("%w: %s", ErrFormatoDesconocido, strings.TrimSpace(stderr.String()))
 	}
 
 	// Pasamos el json obtenido a la capa de infraestructura para que lo mapee a nuestro objeto y lo retorne
-	paciente, err := s.adminRepo.MapeoDocumento(stdout)
+	paciente, patologias, organos_macro, organos_micro, err := s.adminRepo.MapeoDocumento(stdout)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrFormatoDesconocido, err)
+		return nil, nil, nil, nil, fmt.Errorf("%w: %v", ErrFormatoDesconocido, err)
 	}
 	// Obtenemos el protocolo del paciente y buscamos si ya estaba registrado en nuestro sistema
 	if s.adminRepo.PacienteYaRegistrado(ctx, paciente.Protocolo) {
-		return nil, ErrDiagnosticoRepetido
+		return nil, nil, nil, nil, ErrDiagnosticoRepetido
 	}
-	return paciente, nil
+	return paciente, patologias, organos_macro, organos_micro, nil
 }
 
 func (s *AdminService) BorrarTemporal(archivo string, imagenes []string) error {
@@ -223,4 +225,54 @@ func (s *AdminService) EsAdmin (ctx context.Context, email, token string) (bool,
 
 func (s *AdminService) GetNombreLab (ctx context.Context, email string, token string) (string, error) {
 	return s.adminRepo.GetNombreLab(ctx, email, token)
+}
+
+func (s *AdminService) GetDatosCategoria () ([]string, []string, []string, error) {
+	patologias, _ := s.LeerArchivo(domain.RUTA_PATOLOGIAS)
+	organos_macro, _ := s.LeerArchivo(domain.RUTA_ORGANOS_MACRO)
+	organos_micro, _ := s.LeerArchivo(domain.RUTA_ORGANOS_MICRO)
+	log.Printf("Size: %d %d %d", len(patologias), len(organos_macro), len(organos_micro))
+	return patologias, organos_macro, organos_micro, nil
+}
+
+func (s *AdminService) LeerArchivo (ruta string) ([]string, error) {
+	archivo, err := os.Open(ruta)
+	if err != nil {
+		return nil, fmt.Errorf("abrir %s: %w", ruta, err)
+	}
+	defer archivo.Close()
+
+	var entradas []string
+	vistos := make(map[string]struct{})
+
+	scanner := bufio.NewScanner(archivo)
+	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+
+	primeraLinea := true
+	for scanner.Scan() {
+		linea := scanner.Text()
+
+		if primeraLinea {
+			linea = strings.TrimPrefix(linea, "\ufeff") // BOM UTF-8
+			primeraLinea = false
+		}
+
+		linea = strings.TrimSpace(linea)
+		if linea == "" {
+			continue
+		}
+
+		clave := strings.ToLower(linea)
+		if _, existe := vistos[clave]; existe {
+			continue
+		}
+		vistos[clave] = struct{}{}
+		entradas = append(entradas, linea)
+	}
+
+	if err := scanner.Err(); err != nil {
+		return nil, fmt.Errorf("leer %s: %w", ruta, err)
+	}
+
+	return entradas, nil
 }

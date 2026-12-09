@@ -3,7 +3,7 @@ package views
 import "RATAC/domain"
 import "fmt"
 
-templ InformacionExtraida(pacientes []domain.Paciente) {
+templ InformacionExtraida(pacientes []domain.Paciente, patologias, organos_macro, organos_micro []string) {
       for _, paciente := range pacientes{
             <input hx-swap-oob="true" type="text" class="form-control" id="f-protocolo" value={paciente.Protocolo}
                   hx-on:htmx:after-settle="guardarEstado(); processFile(document.getElementById('file-input').files[0])">
@@ -38,12 +38,12 @@ templ InformacionExtraida(pacientes []domain.Paciente) {
             }
 
             if paciente.Descripciones_microscopicas != nil{
-                  @InformacionExtraida_DescMicros(paciente)
+                  @InformacionExtraida_DescMicros(paciente, patologias, organos_macro, organos_micro)
             }
       }
 }
 
-templ InformacionExtraida_DescMicros(paciente domain.Paciente){
+templ InformacionExtraida_DescMicros(paciente domain.Paciente, patologias, organos_macro, organos_micro []string){
       <div hx-swap-oob="true" id="micro-container">
             for i, desc_micro := range paciente.Descripciones_microscopicas{
                   <div class="micro-card">
@@ -63,6 +63,11 @@ templ InformacionExtraida_DescMicros(paciente domain.Paciente){
                                     <input type="text" class="form-control">
                               }
                         </div>
+
+                        <!-- Sección de categorias -->
+                        @Categorias("patologias", desc_micro)
+                        @Categorias("organos", desc_micro)
+
                         <div class="micro-images-section">
                               <div class="micro-images-header">
                                     <span>Imágenes Asociadas</span>
@@ -84,5 +89,92 @@ templ InformacionExtraida_DescMicros(paciente domain.Paciente){
                         </div>
                   </div>
             }
+            @GuardarCategorias(patologias, organos_macro, organos_micro)
       </div>
+}
+
+templ Categorias (categoria string, desc_micro domain.Descripcion_microscopicas) {
+      <div class="patology-organ" data-category={categoria}>
+            <div class="po-header">
+                  if categoria == "patologias" {
+                        <span class="po-title">Patologías</span>
+                  } else {
+                        <span class="po-title">Organos Afectados</span>
+                  }
+                  <button type="button" class="btn-add-po" onclick="togglePOSearch(this)">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                              <line x1="12" y1="5" x2="12" y2="19"></line>
+                              <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Añadir
+                  </button>
+            </div>
+
+            <!-- Barra de búsqueda desplegable -->
+            <div class="po-search-box">
+                  <input type="text" class="form-control po-search-input" placeholder={fmt.Sprintf("Buscar o escribir %s...", categoria)} oninput="filterPOOptions(this)">
+                  <div class="po-dropdown"></div>
+            </div>
+
+            <!-- Contenedor de pills -->
+            <div class="po-pills-list">
+                        if categoria == "patologias" {
+                              for _, patologia := range desc_micro.Diagnostico.Patologias {
+                                    <span class="po-pill" data-value={patologia}>
+                                          <span class="po-pill-label">{patologia}</span>
+                                          <button 
+                                                type="button" 
+                                                class="po-pill-remove" 
+                                                aria-label="Eliminar"
+                                                title={fmt.Sprintf("Eliminar %s?", patologia)} 
+                                                onclick="this.closest('.po-pill').remove()"
+                                                >
+                                                &times;
+                                          </button>
+                                    </span>
+                              }
+
+                        } else {
+                              <!-- Organos macro -->
+                              for _, organo := range desc_micro.OrganosMacro{
+                                    <span class="po-pill" data-value={organo}>
+                                          <span class="po-pill-label">{organo}</span>
+                                          <button 
+                                                type="button" 
+                                                class="po-pill-remove" 
+                                                aria-label="Eliminar"
+                                                title={fmt.Sprintf("Eliminar %s?", organo)} 
+                                                onclick="this.closest('.po-pill').remove()"
+                                                >
+                                                &times;
+                                          </button>
+                                    </span>
+                              }
+                              <!-- Organos micro -->
+                              for _, organo := range desc_micro.OrganosMicro{
+                                    <span class="po-pill" data-value={organo}>
+                                          <span class="po-pill-label">{organo}</span>
+                                          <button 
+                                                type="button" 
+                                                class="po-pill-remove" 
+                                                aria-label="Eliminar"
+                                                title={fmt.Sprintf("Eliminar %s?", organo)} 
+                                                onclick="this.closest('.po-pill').remove()"
+                                                >
+                                                &times;
+                                          </button>
+                                    </span>
+                              }
+
+                        }
+            </div>
+      </div>
+}
+
+script GuardarCategorias(patologias, organos_macro, organos_micro []string){
+      window.CATEGORIAS = {
+            patologias: patologias,
+            organos_macro: organos_macro,
+            organos_micro: organos_micro
+      };
 }

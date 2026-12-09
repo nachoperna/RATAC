@@ -57,6 +57,7 @@ func (h *AdminHandler) ProcesarDocumento(w http.ResponseWriter, r *http.Request)
 	}
 	archivos := r.MultipartForm.File["archivos"]
 	var pacientes []domain.Paciente
+	var patologias, organos_macro, organos_micro []string
 
 	token, err := r.Cookie(NOMBRE_TOKEN)
 	if err != nil {
@@ -77,7 +78,8 @@ func (h *AdminHandler) ProcesarDocumento(w http.ResponseWriter, r *http.Request)
 			return
 		}
 		defer contenido.Close() // cerramos el archivo luego de usarlo
-		paciente, err := h.adminService.ConvertirDocumento(contenido, archivo.Filename, email, r.Context())
+		var paciente *domain.Paciente
+		paciente, patologias, organos_macro, organos_micro, err = h.adminService.ConvertirDocumento(contenido, archivo.Filename, email, r.Context())
 		if err != nil {
 			nombre, _, _ := strings.Cut(filepath.Base(archivo.Filename), ".")
 			_ = h.adminService.BorrarTemporal(nombre, nil)
@@ -91,7 +93,7 @@ func (h *AdminHandler) ProcesarDocumento(w http.ResponseWriter, r *http.Request)
 	}
 
 	w.WriteHeader(http.StatusOK)
-	views.InformacionExtraida(pacientes).Render(r.Context(), w)
+	views.InformacionExtraida(pacientes, patologias, organos_macro, organos_micro).Render(r.Context(), w)
 }
 
 func (h *AdminHandler) BorrarTemporal(w http.ResponseWriter, r *http.Request) {
@@ -370,7 +372,8 @@ func (h *AdminHandler) EditarDiagnostico(w http.ResponseWriter, r *http.Request)
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	var desc_micro templ.Component = views.InformacionExtraida_DescMicros(*paciente)
+	patologias, organos_macro, organos_micro, _ := h.adminService.GetDatosCategoria()
+	var desc_micro templ.Component = views.InformacionExtraida_DescMicros(*paciente, patologias, organos_macro, organos_micro)
 
 	tmp_aux := template.New("editar_diagnostico.html").Funcs(template.FuncMap{"render": renderTempl})
 	tmp, err := tmp_aux.ParseFiles("./infrastructure/UI/static/editar_diagnostico.html")

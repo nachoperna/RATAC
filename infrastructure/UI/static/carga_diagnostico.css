@@ -312,6 +312,232 @@ textarea.form-control {
       font-weight: 600;
 }
 
+ /* =========================================
+      SECCIÓN PATOLOGÍAS Y ÓRGANOS AFECTADOS
+      (CLASES COMPARTIDAS: .patology-organ)
+========================================= */
+.patology-organ {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--border);
+}
+
+.po-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+}
+
+.po-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 500;
+}
+
+.btn-add-po {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--navy);
+      background-color: var(--white);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+}
+
+.btn-add-po:hover, .btn-add-po.active {
+      background-color: var(--lavender);
+      border-color: var(--navy);
+}
+
+.po-search-box {
+      display: none;
+      position: relative;
+      margin-bottom: 14px;
+      animation: fadeSlideDown 0.2s ease-out;
+}
+
+.po-search-box.open {
+      display: block;
+}
+
+@keyframes fadeSlideDown {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+}
+
+.po-search-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+}
+
+.po-search-icon {
+      position: absolute;
+      left: 12px;
+      color: var(--muted);
+      pointer-events: none;
+}
+
+.po-search-input {
+      width: 100%;
+      padding: 10px 36px 10px 36px;
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 14px;
+      color: var(--ink);
+      background-color: var(--white);
+      border: 1px solid var(--navy);
+      border-radius: 6px;
+      outline: none;
+      box-shadow: 0 0 0 3px var(--lavender);
+}
+
+.po-search-close {
+      position: absolute;
+      right: 10px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      padding: 4px;
+      border-radius: 4px;
+}
+
+.po-search-close:hover {
+      color: var(--navy);
+      background-color: var(--bg);
+}
+
+.po-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background-color: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(26, 26, 110, 0.12);
+      max-height: 200px;
+      overflow-y: auto;
+      z-index: 50;
+      display: none;
+}
+
+.po-dropdown.visible {
+      display: block;
+}
+
+.po-option-item {
+      padding: 10px 14px;
+      font-size: 14px;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #f1eff8;
+      transition: background-color 0.15s;
+}
+
+.po-option-item:last-child {
+      border-bottom: none;
+}
+
+.po-option-item:hover {
+      background-color: var(--lavender);
+      color: var(--navy);
+      font-weight: 600;
+}
+
+.po-option-tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--navy-mid);
+      background: var(--bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+}
+
+.po-empty-msg {
+      padding: 12px 14px;
+      font-size: 13.5px;
+      color: var(--muted);
+      font-style: italic;
+      text-align: center;
+}
+
+.po-pills-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 32px;
+      align-items: center;
+}
+
+.po-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--lavender);
+      color: var(--navy);
+      border: 1px solid var(--lavender-mid);
+      padding: 5px 10px 5px 12px;
+      border-radius: 999px;
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      animation: pillPop 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes pillPop {
+      from { opacity: 0; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1); }
+}
+
+.po-pill-remove {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: none;
+      background-color: rgba(26, 26, 110, 0.12);
+      color: var(--navy);
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
+}
+
+.po-pill-remove:hover {
+      background-color: #d9534f;
+      color: var(--white);
+}
+
+.po-empty-placeholder {
+      font-size: 13.5px;
+      color: var(--muted);
+      font-style: italic;
+}
+
 /* Imágenes en Hallazgos */
 .micro-images-section {
       margin-top: 24px;

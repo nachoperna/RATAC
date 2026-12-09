@@ -88,6 +88,72 @@ function addMicroCard(descripcion = '', diagnostico = '', index = null) {
                   <label class="form-label">Diagnóstico</label>
                   <input type="text" class="form-control" value="${diagnostico}">
             </div>
+            <!-- 1. Sección Patologías (Aparece primero) -->
+            <div class="patology-organ" data-type="patologias">
+                  <div class="po-header">
+                        <span class="po-title">Patologías</span>
+                        <button type="button" class="btn-add-po" onclick="togglePOSearch(this)">
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                              </svg>
+                              <span>Añadir</span>
+                        </button>
+                  </div>
+
+                  <div class="po-search-box">
+                        <div class="po-search-input-wrap">
+                              <svg class="po-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                              </svg>
+                              <input 
+                                    type="text" 
+                                    class="po-search-input" 
+                                    placeholder="Escribí para buscar una patología (ej. Adenocarcinoma, Mastocitoma)..." 
+                                    oninput="filterPOOptions(this)"
+                              >
+                              <button type="button" class="po-search-close" title="Cerrar buscador" onclick="closePOSearch(this)">×</button>
+                        </div>
+                        <div class="po-dropdown"></div>
+                  </div>
+
+                  <div class="po-pills-list"></div>
+            </div>
+
+            <!-- 2. Sección Órganos Afectados (Aparece debajo de Patologías) -->
+            <div class="patology-organ" data-type="organos">
+                  <div class="po-header">
+                        <span class="po-title">Órganos afectados</span>
+                        <button type="button" class="btn-add-po" onclick="togglePOSearch(this)">
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                              </svg>
+                              <span>Añadir</span>
+                        </button>
+                  </div>
+
+                  <div class="po-search-box">
+                        <div class="po-search-input-wrap">
+                              <svg class="po-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                              </svg>
+                              <input 
+                                    type="text" 
+                                    class="po-search-input" 
+                                    placeholder="Escribí para buscar un órgano (ej. Hígado, Bazo, Piel)..." 
+                                    oninput="filterPOOptions(this)"
+                              >
+                              <button type="button" class="po-search-close" title="Cerrar buscador" onclick="closePOSearch(this)">×</button>
+                        </div>
+                        <div class="po-dropdown"></div>
+                  </div>
+
+                  <div class="po-pills-list"></div>
+            </div>
+
             <div class="micro-images-section">
                   <div class="micro-images-header">
                         <span>Imágenes Asociadas</span>
@@ -447,4 +513,124 @@ function limpiarEdicion() {
             if (!cont.children.length) addEmptyMicroCard();
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ==========================================
+// Lógica compartida para Patologías y Órganos (.patology-organ)
+// ==========================================
+function togglePOSearch(btn) {
+      const section = btn.closest('.patology-organ');
+      const searchBox = section.querySelector('.po-search-box');
+      const input = searchBox.querySelector('.po-search-input');
+
+      const isOpen = searchBox.classList.contains('open');
+      if (isOpen) {
+            searchBox.classList.remove('open');
+            btn.classList.remove('active');
+      } else {
+            searchBox.classList.add('open');
+            btn.classList.add('active');
+            input.value = '';
+            filterPOOptions(input);
+            setTimeout(() => input.focus(), 50);
+      }
+}
+
+function closePOSearch(closeBtn) {
+      const section = closeBtn.closest('.patology-organ');
+      const searchBox = section.querySelector('.po-search-box');
+      const addBtn = section.querySelector('.btn-add-po');
+      searchBox.classList.remove('open');
+      addBtn.classList.remove('active');
+}
+
+function filterPOOptions(input) {
+      const section = input.closest('.patology-organ');
+      const type = section.dataset.category;
+      const cats = window.CATEGORIAS || {};
+
+      const catalogList = type === 'patologias'
+            ? (cats.patologias || [])
+            : [...(cats.organos_macro || []), ...(cats.organos_micro || [])];
+      const dropdown = section.querySelector('.po-dropdown');
+      const pillsList = section.querySelector('.po-pills-list');
+      const query = input.value.trim().toLowerCase();
+
+      // Obtener elementos ya seleccionados en esta sección para no duplicarlos
+      const selectedItems = Array.from(pillsList.querySelectorAll('.po-pill'))
+      .map(pill => pill.dataset.value.toLowerCase());
+
+      const matches = catalogList.filter(item => {
+      const notSelected = !selectedItems.includes(item.toLowerCase());
+      const matchesText = item.toLowerCase().includes(query);
+      return notSelected && matchesText;
+      });
+
+      dropdown.innerHTML = '';
+
+      if (matches.length > 0) {
+      matches.forEach(item => {
+            const option = document.createElement('div');
+            option.className = 'po-option-item';
+            option.innerHTML = `
+                  <span>${item}</span>
+                  <span class="po-option-tag">+ Añadir</span>
+            `;
+            option.addEventListener('click', () => {
+                  addPOPillToContainer(pillsList, item);
+                  input.value = '';
+                  filterPOOptions(input);
+                  input.focus();
+            });
+            dropdown.appendChild(option);
+      });
+      } else if (query.length > 0) {
+      // Permitir añadir un elemento personalizado si no está en el catálogo
+      const customItem = document.createElement('div');
+      customItem.className = 'po-option-item';
+      const formattedCustom = input.value.trim();
+      customItem.innerHTML = `
+            <span>Añadir "<strong>${formattedCustom}</strong>"</span>
+            <span class="po-option-tag">Nuevo</span>
+      `;
+      customItem.addEventListener('click', () => {
+            if (!selectedItems.includes(formattedCustom.toLowerCase())) {
+            addPOPillToContainer(pillsList, formattedCustom);
+            }
+            input.value = '';
+            filterPOOptions(input);
+            input.focus();
+      });
+      dropdown.appendChild(customItem);
+      } else {
+      const emptyLabel = type === 'patologias'
+            ? 'Todas las patologías del catálogo ya fueron añadidas'
+            : 'Todos los órganos del catálogo ya fueron añadidos';
+      dropdown.innerHTML = `<div class="po-empty-msg">${emptyLabel}</div>`;
+      }
+
+      dropdown.classList.add('visible');
+}
+
+function addPOPillToContainer(pillsList, itemName) {
+      // Eliminar placeholder si existe
+      const placeholder = pillsList.querySelector('.po-empty-placeholder');
+      if (placeholder) placeholder.remove();
+
+      // Evitar duplicados
+      const exists = Array.from(pillsList.querySelectorAll('.po-pill'))
+            .some(p => p.dataset.value.toLowerCase() === itemName.toLowerCase());
+      if (exists) return;
+
+      const section = pillsList.closest('.patology-organ');
+      const removeTitle = section && section.dataset.type === 'patologias' ? 'Quitar patología' : 'Quitar órgano';
+
+      const pill = document.createElement('span');
+      pill.className = 'po-pill';
+      pill.dataset.value = itemName;
+      pill.innerHTML = `
+            <span>${itemName}</span>
+            <button type="button" class="po-pill-remove" title="${removeTitle}" onclick="this.closest('.po-pill').remove()">×</button>
+      `;
+      pillsList.appendChild(pill);
 }

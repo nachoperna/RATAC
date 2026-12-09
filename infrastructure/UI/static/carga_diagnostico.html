@@ -169,6 +169,71 @@
                                                       <label class="form-label">Diagnóstico</label>
                                                       <input type="text" class="form-control" value=" ">
                                                 </div>
+                                                <!-- 1. Sección Patologías (Aparece primero) -->
+                                                <div class="patology-organ" data-category="patologias">
+                                                      <div class="po-header">
+                                                            <span class="po-title">Patologías</span>
+                                                            <button type="button" class="btn-add-po" onclick="togglePOSearch(this)">
+                                                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                                                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                                                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                                                  </svg>
+                                                                  <span>Añadir</span>
+                                                            </button>
+                                                      </div>
+
+                                                      <div class="po-search-box">
+                                                            <div class="po-search-input-wrap">
+                                                                  <svg class="po-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                                                        <circle cx="11" cy="11" r="8"></circle>
+                                                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                                                  </svg>
+                                                                  <input 
+                                                                        type="text" 
+                                                                        class="po-search-input" 
+                                                                        placeholder="Escribí para buscar una patología..." 
+                                                                        oninput="filterPOOptions(this)"
+                                                                  >
+                                                                  <button type="button" class="po-search-close" title="Cerrar buscador" onclick="closePOSearch(this)">×</button>
+                                                                  </div>
+                                                            <div class="po-dropdown"></div>
+                                                      </div>
+
+                                                      <div class="po-pills-list"></div>
+                                                </div>
+
+                                                <!-- 2. Sección Órganos Afectados (Aparece debajo de Patologías) -->
+                                                <div class="patology-organ" data-category="organos">
+                                                      <div class="po-header">
+                                                            <span class="po-title">Órganos afectados</span>
+                                                            <button type="button" class="btn-add-po" onclick="togglePOSearch(this)">
+                                                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                                                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                                                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                                                  </svg>
+                                                                  <span>Añadir</span>
+                                                            </button>
+                                                      </div>
+
+                                                      <div class="po-search-box">
+                                                            <div class="po-search-input-wrap">
+                                                                  <svg class="po-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                                                        <circle cx="11" cy="11" r="8"></circle>
+                                                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                                                  </svg>
+                                                                  <input 
+                                                                        type="text" 
+                                                                        class="po-search-input" 
+                                                                        placeholder="Escribí para buscar un órgano..." 
+                                                                        oninput="filterPOOptions(this)"
+                                                                  >
+                                                                  <button type="button" class="po-search-close" title="Cerrar buscador" onclick="closePOSearch(this)">×</button>
+                                                                  </div>
+                                                            <div class="po-dropdown"></div>
+                                                      </div>
+
+                                                      <div class="po-pills-list"></div>
+                                                </div>
                                                 <div class="micro-images-section">
                                                       <div class="micro-images-header">
                                                             <span>Imágenes Asociadas</span>

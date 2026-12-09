@@ -7,7 +7,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 )
 
 type AdminRepository struct {
@@ -18,13 +17,15 @@ func NewAdminRepository(queries *sqlc.Queries) *AdminRepository {
 	return &AdminRepository { queries: queries }
 }
 
-func (r *AdminRepository) MapeoDocumento(contenido bytes.Buffer) (*domain.Paciente, error) {
+func (r *AdminRepository) MapeoDocumento(contenido bytes.Buffer) (*domain.Paciente, []string, []string, []string, error) {
 	var paciente domain.Paciente
-	err := json.NewDecoder(&contenido).Decode(&paciente)
-	if err != nil {
-		return nil, errors.New("No se pudo decodificar JSON")
-	}
-	return &paciente, nil
+	decoder := json.NewDecoder(&contenido)
+	decoder.Decode(&paciente)
+	var patologias, organos_macro, organos_micro []string
+	decoder.Decode(&patologias)
+	decoder.Decode(&organos_macro)
+	decoder.Decode(&organos_micro)
+	return &paciente, patologias, organos_macro, organos_micro, nil
 }
 
 func (r *AdminRepository) PacienteYaRegistrado(ctx context.Context, protocolo string) bool {

@@ -6,6 +6,8 @@ type Descripcion_microscopicas struct {
 	Descripcion string      `json:"Descripcion"`
 	Diagnostico Diagnostico `json:"Diagnostico"`
 	TablaGrado	[]Grado_oncologico `json:"Tabla de Grado"`
+	OrganosMicro	[]string `json:"Organos afectados [MICRO]"`
+	OrganosMacro	[]string `json:"Organos afectados [MACRO]"`
 }
 
 type Descripcion_microscopicasRepository interface {
