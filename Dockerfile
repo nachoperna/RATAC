@@ -32,6 +32,7 @@ WORKDIR /app
 COPY --from=builder /app/main .
 # Copiar scripts de python o carpetas necesarias para la ejecución (ej: templates)
 COPY --from=builder /app/ProcesadoJsons ./ProcesadoJsons
+COPY --from=builder /app/Datos_categoria ./Datos_categoria
 COPY --from=builder /app/infrastructure/UI/static ./infrastructure/UI/static
 
 COPY requirements.txt .

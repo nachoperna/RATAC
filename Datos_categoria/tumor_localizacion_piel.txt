@@ -1,0 +1,33 @@
+Abdomen
+Axila
+Brazo
+Cabeza
+Circunanal
+Cuello
+Flanco
+Grupa
+Ingle
+Labio
+Lecho ungueal
+Lecho ungueal
+Lomo
+Mama
+Mano
+Muslo
+Nariz
+Pabellón auricular
+Pared torácica
+Párpado
+Pata
+Pecho
+Periné
+Piel
+Piel cabeza
+Pierna
+Prepucio
+Vulva
+Escroto
+Cola
+Boca
+Pezón
+Mandibula

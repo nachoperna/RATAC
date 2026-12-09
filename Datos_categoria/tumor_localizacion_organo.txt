@@ -1,0 +1,78 @@
+Adrenal
+Bazo
+Carrillo (mucosa)
+Cavidad nasal
+Conducto auditivo
+Corazón
+Encía mandibular caudal (caudal 3 molar)
+Encía mandibular media (canino – 3r molar)
+Encía mandibular rostral (incisivos)
+Encía maxilar caudal (caudal 3 molar)
+Encía maxilar media (canino – 3r molar)
+Encía maxilar rostral (incisivos)
+Encía palatina
+Esofago
+Faringe
+Gl salivales
+Higado
+Hueso
+Intestino delgado
+Intestino grueso
+Intracraneal
+Laringe
+Lengua
+Linfonódulo
+Mediastino
+Medula
+Oido
+Ojo
+Ovario
+Pancreas
+Pleura
+Próstata
+Pulmón
+Recto
+Riñon
+Tercer párpado
+Testiculo
+Timo
+Tiroides
+Tonsila
+Útero
+Vagina
+Vejiga
+Tejido adiposo
+Conjuntiva
+Pene
+Estómago
+Pericardio
+Músculo
+Cavidad abdominal
+Cavidad torácica
+Nervio periférico
+Mesenterio
+Órganos múltiples
+Atrio
+Periostio
+Vesícula biliar
+Orina
+Epididimo
+Descarga nasal
+Sedimento
+Articulación
+Traquea
+Encéfalo
+Omento
+Subcutáneo
+Duodeno
+Colon
+Ciego
+Íleon
+Glándula salival
+Uréter
+Diafragma
+Yeyuno
+Peritoneo
+Médula ósea
+Cérvix
+Saco anal
