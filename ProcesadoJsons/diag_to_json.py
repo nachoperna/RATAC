@@ -2,6 +2,7 @@ import re   # libreria de REGEX
 import json
 import os
 import sys
+import unicodedata
 from docx import Document
 import pdfplumber
 from pypdf import PdfReader
@@ -14,6 +15,21 @@ DIAGNOSTICO_HISTOPATOLOGICO = "Diagnóstico histopatológico"
 nombre_diag_actual = ""
 CARGA_USUARIO = False
 EMAIL_LABORATORIO = "lab1@mail.com"
+RUTA_DIAGNOSTICOS_CSV = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "Datos_categoria",
+    "diagnosticos.csv"
+)
+RUTA_ORGANOS_MICRO_TXT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "Datos_categoria",
+    "tumor_localizacion_organo.txt"
+)
+RUTA_ORGANOS_MACRO_TXT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "Datos_categoria",
+    "tumor_localizacion_piel.txt"
+)
 
 # regexs que nos indican los cambios de seccion o elementos a evitar
 patron_referencias  = re.compile(r"^\s*(referencias?|anexos?)", re.I)
@@ -26,6 +42,49 @@ patronInflamacion   = re.compile(r"inflamaci[oó]n", re.I)
 patronDiagnostico   = re.compile(r"diagn[oó]stico", re.I)
 patronTablaGrado    = re.compile(r"muestra|analizada", re.I)
 patronGrado         = re.compile( r"\b(?:de\s+)?grado\s+(?P<grado>[IVXLCDM]+|\d+)\b", re.IGNORECASE)
+
+def normalizar_texto(texto):
+    if not texto:
+        return ""
+    texto = unicodedata.normalize("NFKD", texto)
+    texto = "".join(c for c in texto if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", texto).strip().lower()
+
+def cargar_diagnosticos_csv(ruta):
+    diagnosticos = []
+    vistos = set()
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            for linea in f:
+                # ignoramos la columna derecha (maligno/benigno) y espacios sobrantes
+                diagnostico = linea.split(",", 1)[0].strip()
+                clave = normalizar_texto(diagnostico)
+                if clave and clave not in vistos:
+                    vistos.add(clave)
+                    diagnosticos.append(diagnostico)
+    except FileNotFoundError:
+        print(f"ERROR: no se encontro el archivo {ruta}", file=sys.stderr)
+    return diagnosticos
+
+DIAGNOSTICOS_CATEGORIA = cargar_diagnosticos_csv(RUTA_DIAGNOSTICOS_CSV)
+
+def cargar_organos_txt(ruta):
+    organos = []
+    vistos = set()
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            for linea in f:
+                organo = linea.strip()
+                clave = normalizar_texto(organo)
+                if clave and clave not in vistos:
+                    vistos.add(clave)
+                    organos.append(organo)
+    except FileNotFoundError:
+        print(f"ERROR: no se encontro el archivo {ruta}", file=sys.stderr)
+    return organos
+
+ORGANOS_MICRO_CATEGORIA = cargar_organos_txt(RUTA_ORGANOS_MICRO_TXT)
+ORGANOS_MACRO_CATEGORIA = cargar_organos_txt(RUTA_ORGANOS_MACRO_TXT)
 
 def procesarTablaGrado_docx(tabla):
     tabla_grado = []
@@ -169,6 +228,29 @@ def cargarDescMicro(descripciones_micro, bloque_actual):
 def seccionVacia(seccion):
     return seccion in ("", ".", " ")
 
+def buscar_matchs(texto, categoria):
+    texto_normalizado = normalizar_texto(texto)
+    if not texto_normalizado:
+        return []
+    lista = []
+    for entrada in categoria:
+        termino = normalizar_texto(entrada)
+        # coincidencia exacta de la entrada completa (sin matchear dentro de otra palabra)
+        if re.search(r"(?<!\w)" + re.escape(termino) + r"(?!\w)", texto_normalizado):
+            lista.append(entrada)
+    return lista
+
+def agregar_patologias_organos(data):
+    descripciones = data.get(DESCRIPCION_MICROSCOPICA)
+    if descripciones is not None:
+        for bloque in descripciones:
+            bloque["Organos afectados [MACRO]"] = buscar_matchs(bloque.get("Descripcion"), ORGANOS_MACRO_CATEGORIA)
+            bloque["Organos afectados [MICRO]"] = buscar_matchs(bloque.get("Descripcion"), ORGANOS_MICRO_CATEGORIA)
+            diagnostico = bloque.get("Diagnostico")
+            if diagnostico is not None:
+                diagnostico["Patologias"] = buscar_matchs(diagnostico.get("Descripcion"), DIAGNOSTICOS_CATEGORIA)
+    return data
+
 def resultados(datos_paciente, secciones):
     resultado = {}  # donde juntamos todas las estructuras para luego formar el json con dump()
     resultado.update(datos_paciente)
@@ -279,7 +361,7 @@ def procesar_docx(archivo):
 
     secciones[DESCRIPCION_MICROSCOPICA] = descripciones_micro
 
-    return resultados(datos_paciente, secciones)
+    return agregar_patologias_organos(resultados(datos_paciente, secciones))
 
 
 def limpiar_celda_pdf(celda):
@@ -528,7 +610,7 @@ def procesar_pdf(ruta):
             cargarDescMicro(descripciones_micro, bloque_actual)
             bloque_actual["Diagnostico"]["Descripcion"] = limpiar_diagnostico_pdf(bloque_actual["Diagnostico"]["Descripcion"])
     secciones[DESCRIPCION_MICROSCOPICA] = descripciones_micro
-    return resultados(datos_paciente, secciones)
+    return agregar_patologias_organos(resultados(datos_paciente, secciones))
 
 
 if __name__ == "__main__":
@@ -580,3 +662,6 @@ if __name__ == "__main__":
                 json.dump(data, f, indent=4, ensure_ascii=False)
  
             print(json.dumps(data))
+            print(json.dumps(DIAGNOSTICOS_CATEGORIA))
+            print(json.dumps(ORGANOS_MACRO_CATEGORIA))
+            print(json.dumps(ORGANOS_MICRO_CATEGORIA))
