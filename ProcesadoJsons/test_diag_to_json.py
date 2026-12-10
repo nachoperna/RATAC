@@ -3,6 +3,8 @@ from diag_to_json import (
     matcheaCategoria, 
     cargarDescMicro, 
     resultados,
+    es_pdf_formato_oncologia,
+    procesar_texto_pdf_oncologia,
     MATERIAL_REMITIDO_ANTECEDENTES,
     DESCRIPCION_MACROSCOPICA,
     DESCRIPCION_MICROSCOPICA,
@@ -111,3 +113,70 @@ def test_resultados_seccionesVacias_asignaNoEncontrado():
     
     # Validamos que tu sistema de fallback "No encontrado" funcione
     assert resultado_final[DESCRIPCION_MACROSCOPICA] == "No encontrado"
+
+def test_es_pdf_formato_oncologia_reconoce_titulo_nuevo_y_rechaza_formato_viejo():
+    assert es_pdf_formato_oncologia(
+        "INFORME DE ANATOMÍA PATOLÓGICA VETERINARIA"
+    )
+    assert not es_pdf_formato_oncologia("Protocolo 4556-021")
+
+def test_procesar_texto_pdf_oncologia_mapea_campos_heredados_y_descarta_campos_nuevos():
+    paginas = [
+        """INFORME DE ANATOMÍA PATOLÓGICA VETERINARIA
+1. Identificación del protocolo
+N° de protocolo 11809-026
+Fecha de emisión del informe 22/10/2026
+2. Datos del paciente y remitente
+Paciente Simon
+Especie Canino
+Raza Ovejero Belga
+Edad 12 años
+Sexo Macho
+Familia Milano Luis
+Veterinario remitente / clínica Dr. Aureggi Martin
+3. Material remitido — antecedentes
+Localización anatómica de la lesión Rostral al labio superior izquierdo
+Tiempo de evolución Varios años
+Tratamiento previo No
+4. Descripción macroscópica
+N° de fragmentos recibidos 1
+Dimensiones de la pieza 6 x 2,7 cm
+5. Descripción microscópica
+Patrón de crecimiento Cordonal
+Celularidad Alta
+6. Gradación histológica
+7. Márgenes quirúrgicos
+10. Diagnóstico
+Tipo histológico Mastocitoma cutáneo
+Grado de Patnaik Grado II
+""",
+        """Página 2 de 3
+Márgenes quirúrgicos
+Margen lateral M4
+"""
+    ]
+
+    resultado = procesar_texto_pdf_oncologia(paginas)
+
+    assert list(resultado) == [
+        "Protocolo", "Fecha", "Solicitante", "Email_Lab", "Técnica", "Familia",
+        "Especie", "Raza", "Edad", "Paciente", "Referencias mastocitomas",
+        MATERIAL_REMITIDO_ANTECEDENTES, DESCRIPCION_MACROSCOPICA,
+        DESCRIPCION_MICROSCOPICA,
+    ]
+    assert resultado["Protocolo"] == "11809-026"
+    assert resultado["Fecha"] == "22-10-2026"
+    assert resultado["Solicitante"] == "Dr. Aureggi Martin"
+    assert resultado["Paciente"] == "Simon"
+    assert resultado["Raza"] == "Ovejero Belga"
+    assert resultado["Edad"] == "12"
+    assert "Localización anatómica de la lesión" in resultado[MATERIAL_REMITIDO_ANTECEDENTES]
+    assert "Dimensiones de la pieza" in resultado[DESCRIPCION_MACROSCOPICA]
+    assert len(resultado[DESCRIPCION_MICROSCOPICA]) == 1
+    bloque = resultado[DESCRIPCION_MICROSCOPICA][0]
+    assert "Patrón de crecimiento Cordonal" in bloque["Descripcion"]
+    assert bloque["Diagnostico"]["Descripcion"] == "Mastocitoma cutáneo"
+    assert bloque["Tabla de Grado"] == []
+    assert "Sexo" not in resultado
+    assert "Grado de Patnaik" not in bloque["Descripcion"]
+    assert "Margen lateral" not in bloque["Descripcion"]

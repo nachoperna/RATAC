@@ -478,6 +478,108 @@ def getImagenes_pdf(reader, page_num):
         pass
     return rutas
 
+def es_pdf_formato_oncologia(texto):
+    return bool(re.search(
+        r"INFORME\s+DE\s+ANATOM[IÍ]A\s+PATOL[ÓO]GICA\s+VETERINARIA",
+        texto,
+        re.I
+    ))
+
+def extraer_secciones_pdf_oncologia(lineas):
+    secciones = {}
+    seccion_actual = None
+    encabezado_pagina = re.compile(
+        r"^(?:CENTRO DE ONCOLOG[IÍ]A VETERINARIA|"
+        r"Laboratorio de Anatom[ií]a Patol[oó]gica\b|"
+        r"INFORME DE ANATOM[IÍ]A PATOL[ÓO]GICA VETERINARIA|"
+        r"P[aá]gina\s+\d+\s+de\s+\d+)",
+        re.I
+    )
+    for linea in lineas:
+        linea = re.sub(r"\s+", " ", linea).strip()
+        if not linea or encabezado_pagina.match(linea):
+            continue
+        encabezado = re.match(r"^(\d+)\.\s+(.+)$", linea)
+        if encabezado:
+            seccion_actual = int(encabezado.group(1))
+            secciones[seccion_actual] = []
+            continue
+        if seccion_actual is not None:
+            secciones[seccion_actual].append(linea)
+    return secciones
+
+def buscar_valor_pdf_oncologia(lineas, etiqueta):
+    patron = re.compile(r"^\s*" + etiqueta + r"\s*:?\s*(.*?)\s*$", re.I)
+    for linea in lineas:
+        coincidencia = patron.match(linea)
+        if coincidencia and coincidencia.group(1):
+            return coincidencia.group(1).strip()
+    return None
+
+def procesar_texto_pdf_oncologia(textos_paginas):
+    lineas = [
+        re.sub(r"\s+", " ", linea).strip()
+        for texto in textos_paginas
+        for linea in texto.splitlines()
+    ]
+    secciones_formulario = extraer_secciones_pdf_oncologia(lineas)
+    datos_paciente = {}
+
+    cabecera = secciones_formulario.get(1, [])
+    datos_paciente["Protocolo"] = buscar_valor_pdf_oncologia(
+        cabecera, r"N[°º]\s+de\s+protocolo"
+    )
+    fecha = buscar_valor_pdf_oncologia(
+        cabecera, r"Fecha\s+de\s+emisi[oó]n\s+del\s+informe"
+    )
+    datos_paciente["Fecha"] = fecha.replace("/", "-") if fecha else None
+
+    paciente = secciones_formulario.get(2, [])
+    for etiqueta, clave in (
+        (r"Paciente", "Paciente"),
+        (r"Especie", "Especie"),
+        (r"Raza", "Raza"),
+        (r"Edad", "Edad"),
+        (r"Familia", "Familia"),
+        (r"Veterinario\s+remitente\s*/\s*cl[ií]nica", "Solicitante"),
+    ):
+        valor = buscar_valor_pdf_oncologia(paciente, etiqueta)
+        if clave == "Edad" and valor:
+            coincidencia = re.search(r"\d+", valor)
+            valor = coincidencia.group() if coincidencia else None
+        datos_paciente[clave] = valor
+
+    texto_completo = " ".join(lineas)
+    datos_paciente["Referencias mastocitomas"] = bool(re.search(
+        r"referencia\s+graduaci[oó]n\s+mastocitomas", texto_completo, re.I
+    ))
+    datos_paciente["Email_Lab"] = EMAIL_LABORATORIO
+    datos_paciente = reordenar_datos_pdf(datos_paciente)
+
+    secciones = {
+        MATERIAL_REMITIDO_ANTECEDENTES: secciones_formulario.get(3, []),
+        DESCRIPCION_MACROSCOPICA: secciones_formulario.get(4, []),
+    }
+    descripcion_micro = " ".join(secciones_formulario.get(5, [])).strip()
+    tipo_histologico = buscar_valor_pdf_oncologia(
+        secciones_formulario.get(10, []), r"Tipo\s+histol[oó]gico"
+    )
+    descripciones_micro = []
+    if descripcion_micro or tipo_histologico:
+        diagnostico = limpiar_diagnostico_pdf(tipo_histologico)
+        descripciones_micro.append({
+            "Descripcion": descripcion_micro or None,
+            "Diagnostico": {
+                "Descripcion": diagnostico,
+                "Grado": extraer_grado(diagnostico or ""),
+                "Imagenes": [],
+            },
+            "Tabla de Grado": [],
+        })
+    secciones[DESCRIPCION_MICROSCOPICA] = descripciones_micro
+
+    return agregar_patologias_organos(resultados(datos_paciente, secciones))
+
 def agrupar_palabras_en_lineas(words, tolerancia=3):
     if not words: return []
     words_sorted = sorted(words, key=lambda w: (w["top"], w["x0"]))
@@ -522,6 +624,12 @@ def procesar_pdf(ruta):
     reader = PdfReader(ruta)
 
     with pdfplumber.open(ruta) as pdf:
+        primera_pagina = pdf.pages[0].extract_text() if pdf.pages else ""
+        if primera_pagina and es_pdf_formato_oncologia(primera_pagina):
+            return procesar_texto_pdf_oncologia([
+                pagina.extract_text() or "" for pagina in pdf.pages
+            ])
+
         for page_num, page in enumerate(pdf.pages):
             if en_referencias: break
             imagenes = getImagenes_pdf(reader, page_num)
