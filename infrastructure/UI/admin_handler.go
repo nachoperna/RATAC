@@ -35,6 +35,9 @@ type DescMicro struct {
 	Descripcion string   `json:"descripcion"`
 	Diagnostico string   `json:"diagnostico"`
 	Imagenes    []string `json:"imagenes"`
+	Patologias   []string `json:"patologias"`
+	OrganosMacro   []string `json:"OrganosMacro"`
+	OrganosMicro   []string `json:"OrganosMicro"`
 }
 
 type InformacionDiagnostico struct {
@@ -506,9 +509,12 @@ func mapearDescMicros(cards []DescMicro) []domain.Descripcion_microscopicas {
 		d := c.Diagnostico
 		descripciones = append(descripciones, domain.Descripcion_microscopicas{
 			Descripcion: c.Descripcion,
+			OrganosMacro: c.OrganosMacro,
+			OrganosMicro: c.OrganosMicro,
 			Diagnostico: domain.Diagnostico{
 				Descripcion: &d,
 				Imagenes:    rutaCorrectaImagenes(c.Imagenes),
+				Patologias: c.Patologias,
 			},
 			TablaGrado: []domain.Grado_oncologico{},
 		})

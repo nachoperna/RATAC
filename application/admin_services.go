@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"mime/multipart"
 	"net/http"
 	"os"
@@ -156,7 +155,10 @@ func (s *AdminService) GenerarJson(nombre string, paciente domain.Paciente) erro
 	if err != nil {
 		return err
 	}
-	err = json.NewEncoder(archivo).Encode(paciente)
+	encoder := json.NewEncoder(archivo)
+	encoder.SetIndent("", "    ")
+	encoder.SetEscapeHTML(true)
+	err = encoder.Encode(paciente)
 	if err != nil {
 		return err
 	}
@@ -231,11 +233,52 @@ func (s *AdminService) GetDatosCategoria () ([]string, []string, []string, error
 	patologias, _ := s.LeerArchivo(domain.RUTA_PATOLOGIAS)
 	organos_macro, _ := s.LeerArchivo(domain.RUTA_ORGANOS_MACRO)
 	organos_micro, _ := s.LeerArchivo(domain.RUTA_ORGANOS_MICRO)
-	log.Printf("Size: %d %d %d", len(patologias), len(organos_macro), len(organos_micro))
 	return patologias, organos_macro, organos_micro, nil
 }
 
 func (s *AdminService) LeerArchivo (ruta string) ([]string, error) {
+	archivo, err := os.Open(ruta)
+	if err != nil {
+		return nil, fmt.Errorf("abrir %s: %w", ruta, err)
+	}
+	defer archivo.Close()
+
+	var entradas []string
+	vistos := make(map[string]struct{})
+
+	scanner := bufio.NewScanner(archivo)
+	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+
+	primeraLinea := true
+	for scanner.Scan() {
+		linea := scanner.Text()
+
+		if primeraLinea {
+			linea = strings.TrimPrefix(linea, "\ufeff") // BOM UTF-8
+			primeraLinea = false
+		}
+
+		linea = strings.TrimSpace(linea)
+		if linea == "" {
+			continue
+		}
+
+		clave := strings.ToLower(linea)
+		if _, existe := vistos[clave]; existe {
+			continue
+		}
+		vistos[clave] = struct{}{}
+		entradas = append(entradas, linea)
+	}
+
+	if err := scanner.Err(); err != nil {
+		return nil, fmt.Errorf("leer %s: %w", ruta, err)
+	}
+
+	return entradas, nil
+}
+
+func (s *AdminService) EscribirArchivo (ruta string) ([]string, error) {
 	archivo, err := os.Open(ruta)
 	if err != nil {
 		return nil, fmt.Errorf("abrir %s: %w", ruta, err)

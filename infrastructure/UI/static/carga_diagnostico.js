@@ -89,7 +89,7 @@ function addMicroCard(descripcion = '', diagnostico = '', index = null) {
                   <input type="text" class="form-control" value="${diagnostico}">
             </div>
             <!-- 1. Sección Patologías (Aparece primero) -->
-            <div class="patology-organ" data-type="patologias">
+            <div class="patology-organ" data-category="patologias">
                   <div class="po-header">
                         <span class="po-title">Patologías</span>
                         <button type="button" class="btn-add-po" onclick="togglePOSearch(this)">
@@ -122,7 +122,7 @@ function addMicroCard(descripcion = '', diagnostico = '', index = null) {
             </div>
 
             <!-- 2. Sección Órganos Afectados (Aparece debajo de Patologías) -->
-            <div class="patology-organ" data-type="organos">
+            <div class="patology-organ" data-category="organos">
                   <div class="po-header">
                         <span class="po-title">Órganos afectados</span>
                         <button type="button" class="btn-add-po" onclick="togglePOSearch(this)">
@@ -311,9 +311,12 @@ function capturarEstado() {
       document.querySelectorAll('.micro-card').forEach(card => {
             const desc = card.querySelector('textarea')?.value ?? '';
             const diag = card.querySelector('input[type="text"]')?.value ?? '';
+            const patologias = Array.from(card.querySelectorAll('.patology-organ[data-category="patologias"] .po-pill')).map(pill => pill.dataset.value);
+            const organos_macro = Array.from(card.querySelectorAll('.patology-organ[data-category="organos"] .po-pill[data-origen="macro"]')).map(pill => pill.dataset.value);
+            const organos_micro = Array.from(card.querySelectorAll('.patology-organ[data-category="organos"] .po-pill[data-origen="micro"]')).map(pill => pill.dataset.value);
             const images = Array.from(card.querySelectorAll('.image-thumbnail'))
                               .map(img => img.getAttribute('src'));
-            state.microCards.push({ descripcion: desc, diagnostico: diag, imagenes: images });
+            state.microCards.push({ descripcion: desc, diagnostico: diag, imagenes: images, Patologias: patologias, OrganosMacro: organos_macro, OrganosMicro: organos_micro });
       });
 
       // Guardamos todas las imagenes juntas para comparar con las existentes en server
@@ -550,8 +553,11 @@ function filterPOOptions(input) {
       const cats = window.CATEGORIAS || {};
 
       const catalogList = type === 'patologias'
-            ? (cats.patologias || [])
-            : [...(cats.organos_macro || []), ...(cats.organos_micro || [])];
+            ? (cats.patologias || []).map(nombre => ({ nombre, origen: null }))
+            : [
+                  ...(cats.organos_macro || []).map(nombre => ({ nombre, origen: 'macro' })),
+                  ...(cats.organos_micro || []).map(nombre => ({ nombre, origen: 'micro' }))
+            ];
       const dropdown = section.querySelector('.po-dropdown');
       const pillsList = section.querySelector('.po-pills-list');
       const query = input.value.trim().toLowerCase();
@@ -561,8 +567,8 @@ function filterPOOptions(input) {
       .map(pill => pill.dataset.value.toLowerCase());
 
       const matches = catalogList.filter(item => {
-      const notSelected = !selectedItems.includes(item.toLowerCase());
-      const matchesText = item.toLowerCase().includes(query);
+      const notSelected = !selectedItems.includes(item.nombre.toLowerCase());
+      const matchesText = item.nombre.toLowerCase().includes(query);
       return notSelected && matchesText;
       });
 
@@ -573,11 +579,11 @@ function filterPOOptions(input) {
             const option = document.createElement('div');
             option.className = 'po-option-item';
             option.innerHTML = `
-                  <span>${item}</span>
-                  <span class="po-option-tag">+ Añadir</span>
+                  <span>${item.nombre}</span>
+                  <span class="po-option-tag">${item.origen ? item.origen + ' · ' : ''}+ Añadir</span>
             `;
             option.addEventListener('click', () => {
-                  addPOPillToContainer(pillsList, item);
+                  addPOPillToContainer(pillsList, item.nombre, item.origen === 'macro');
                   input.value = '';
                   filterPOOptions(input);
                   input.focus();
@@ -585,34 +591,40 @@ function filterPOOptions(input) {
             dropdown.appendChild(option);
       });
       } else if (query.length > 0) {
-      // Permitir añadir un elemento personalizado si no está en el catálogo
-      const customItem = document.createElement('div');
-      customItem.className = 'po-option-item';
-      const formattedCustom = input.value.trim();
-      customItem.innerHTML = `
-            <span>Añadir "<strong>${formattedCustom}</strong>"</span>
-            <span class="po-option-tag">Nuevo</span>
-      `;
-      customItem.addEventListener('click', () => {
-            if (!selectedItems.includes(formattedCustom.toLowerCase())) {
-            addPOPillToContainer(pillsList, formattedCustom);
-            }
-            input.value = '';
-            filterPOOptions(input);
-            input.focus();
-      });
-      dropdown.appendChild(customItem);
+            // Permitir añadir un elemento personalizado si no está en el catálogo
+            const formattedCustom = input.value.trim();
+            const customOptions = type === 'organos'
+                  ? [{ origen: 'macro', etiqueta: 'como macro' }, { origen: 'micro', etiqueta: 'como micro' }]
+                  : [{ origen: null, etiqueta: '' }];
+
+            customOptions.forEach(({ origen, etiqueta }) => {
+                  const customItem = document.createElement('div');
+                  customItem.className = 'po-option-item';
+                  customItem.innerHTML = `
+                        <span>Añadir "<strong>${formattedCustom}</strong>"${etiqueta ? ' ' + etiqueta : ''}</span>
+                        <span class="po-option-tag">Nuevo</span>
+                  `;
+                  customItem.addEventListener('click', () => {
+                        if (!selectedItems.includes(formattedCustom.toLowerCase())) {
+                              addPOPillToContainer(pillsList, formattedCustom, origen === 'macro');
+                        }
+                        input.value = '';
+                        filterPOOptions(input);
+                        input.focus();
+                  });
+                  dropdown.appendChild(customItem);
+            });
       } else {
-      const emptyLabel = type === 'patologias'
-            ? 'Todas las patologías del catálogo ya fueron añadidas'
-            : 'Todos los órganos del catálogo ya fueron añadidos';
-      dropdown.innerHTML = `<div class="po-empty-msg">${emptyLabel}</div>`;
+            const emptyLabel = type === 'patologias'
+                  ? 'Todas las patologías del catálogo ya fueron añadidas'
+                  : 'Todos los órganos del catálogo ya fueron añadidos';
+            dropdown.innerHTML = `<div class="po-empty-msg">${emptyLabel}</div>`;
       }
 
       dropdown.classList.add('visible');
 }
 
-function addPOPillToContainer(pillsList, itemName) {
+function addPOPillToContainer(pillsList, itemName, pertenece_organos_macro) {
       // Eliminar placeholder si existe
       const placeholder = pillsList.querySelector('.po-empty-placeholder');
       if (placeholder) placeholder.remove();
@@ -623,11 +635,14 @@ function addPOPillToContainer(pillsList, itemName) {
       if (exists) return;
 
       const section = pillsList.closest('.patology-organ');
-      const removeTitle = section && section.dataset.type === 'patologias' ? 'Quitar patología' : 'Quitar órgano';
+      const removeTitle = section && section.dataset.category === 'patologias' ? 'Quitar patología' : 'Quitar órgano';
 
       const pill = document.createElement('span');
       pill.className = 'po-pill';
       pill.dataset.value = itemName;
+      if (section.dataset.category === 'organos'){
+            pill.dataset.origen = pertenece_organos_macro ? 'macro' : 'micro';
+      }
       pill.innerHTML = `
             <span>${itemName}</span>
             <button type="button" class="po-pill-remove" title="${removeTitle}" onclick="this.closest('.po-pill').remove()">×</button>

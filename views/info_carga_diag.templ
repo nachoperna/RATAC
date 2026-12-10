@@ -137,7 +137,7 @@ templ Categorias (categoria string, desc_micro domain.Descripcion_microscopicas)
                         } else {
                               <!-- Organos macro -->
                               for _, organo := range desc_micro.OrganosMacro{
-                                    <span class="po-pill" data-value={organo}>
+                                    <span class="po-pill" data-value={organo} data-origen="macro">
                                           <span class="po-pill-label">{organo}</span>
                                           <button 
                                                 type="button" 
@@ -152,7 +152,7 @@ templ Categorias (categoria string, desc_micro domain.Descripcion_microscopicas)
                               }
                               <!-- Organos micro -->
                               for _, organo := range desc_micro.OrganosMicro{
-                                    <span class="po-pill" data-value={organo}>
+                                    <span class="po-pill" data-value={organo} data-origen="micro">
                                           <span class="po-pill-label">{organo}</span>
                                           <button 
                                                 type="button" 
